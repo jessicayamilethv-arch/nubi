@@ -93,6 +93,14 @@ dialog{animation:sheet .3s cubic-bezier(.2,.8,.2,1)}dialog::backdrop{animation:f
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important}}
 .grid{grid-template-columns:minmax(0,1fr)}.dos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid>*,.dos>*{min-width:0}.cg{grid-template-columns:repeat(7,minmax(0,1fr))}input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0}
 @media(min-width:820px){.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.entrar{max-width:460px;margin:4vh auto;padding:14px}.ent{border:0;border-radius:28px;padding:26px 22px 30px;text-align:center;box-shadow:0 8px 28px rgba(119,80,143,.12)}
+.entrar .logo{margin:0 auto 18px;box-shadow:0 10px 26px rgba(119,80,143,.22)}
+.marca{font-size:38px;letter-spacing:.32em;padding-left:.32em;color:var(--morado)}.lema{color:#A8457A;font-weight:800;margin-top:4px}.txt{margin:16px 0 20px;font-size:15px}
+.ent input{background:var(--in);border-color:transparent;min-height:52px;border-radius:16px;padding:12px 16px;margin:0 0 12px}.ent input::placeholder{color:var(--suave);opacity:1}.ent input:focus{border-color:var(--morado)}
+.ent .pill{width:100%;min-height:52px}.ent form+.pill{margin-top:12px}.pill.sv{background:var(--in)}.ent .pill.f{background:linear-gradient(135deg,#5B3A72,#8F62A8)}
+.ent .err{margin:0 0 12px}.ent hr{border:0;border-top:1px solid var(--linea);margin:22px 0 14px}.ent #cs{margin-bottom:12px}
+.lnk{text-decoration:underline;color:var(--suave);font-size:14px;min-height:44px;margin-top:8px}
 </style></head>
 <body><div id="raiz"></div><nav id="nav" aria-label="Secciones"></nav><dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <script>
@@ -118,7 +126,7 @@ const mas=(f,n)=>de(num(f)+n),dsem=f=>(num(f)+3)%7,lun=f=>mas(f,-dsem(f)); // ds
 const DL=['L','M','M','J','V','S','D'],DN=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const cap=t=>t[0].toUpperCase()+t.slice(1),fL=(f,o)=>new Date(f+'T12:00').toLocaleDateString('es-MX',o),fD=f=>fL(f,{weekday:'long',day:'numeric',month:'long'}),fC=f=>fL(f,{day:'numeric',month:'short'});
 
-/* ---------- Datos iniciales: nombre, esfuerzo, frecuencia, modo, qué incluye ---------- */
+/* ---------- Datos iniciales: nombre, esfuerzo, frecuencia, forma, qué incluye ---------- */
 const FR={d:'Diaria',1:'1 vez por semana',2:'2 veces por semana',3:'3 veces por semana',4:'4 veces por semana',5:'5 veces por semana',6:'6 veces por semana',x:'Días fijos',q:'Cada 2 semanas',m:'Una vez al mes'};
 const BASE_T=[['Lavar trastes',2,'d','una','Lavar, escurrir, guardar y dejar limpia la tarja'],
 ['Lavar ropa',2,'2','dividida','Una persona lava y tiende; la otra dobla y guarda'],
@@ -221,7 +229,7 @@ function conciliar(){IDX=null;const d=S.dia;if(!d)return;d.asig=d.asig.filter(a=
 const IT=600000,enc=new TextEncoder(),dec=new TextDecoder(),azar=n=>crypto.getRandomValues(new Uint8Array(n));
 const b64=b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s)},ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64u=a=>b64(a).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-let KEY=null,DKR=null,FS=null,SL=null,VIA=null,demo=false;
+let KEY=null,DKR=null,FS=null,SL=null,VIA=null;
 async function dk(pw,salt,it){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 const impK=r=>crypto.subtle.importKey('raw',r,'AES-GCM',false,['encrypt','decrypt']);
 const nh=async n=>b64(await crypto.subtle.digest('SHA-256',enc.encode(b64(FS)+':'+String(n).trim().toLowerCase())));
@@ -274,15 +282,28 @@ function mezclar(R){const L=S,B=BASE||{},M=m3(B,L,R);
   M.sem=gana(L.sem,R.sem);
   M.despensa.forEach(i=>{const f=o=>(o.despensa||[]).find(x=>x.id===i.id),b=f(B),l=f(L),r=f(R);if(b&&l&&r)i.c=Math.max(0,+(l.c+r.c-b.c).toFixed(2))}); // si los dos usaron algo, se restan los dos
   S=JSON.parse(js(M));BASE=JSON.parse(js(R));conciliar()}
-async function copia(){if(!OD||!KEY)return;await ip('copia',{i:OD.i,cur:await cifrar(js(S)),base:BTXT,etag:ETAG,sucio})} // copia cifrada para abrir sin internet
+/* Modo manual: el archivo vive en la computadora y la persona lo sube a OneDrive. NUBI no se conecta a nada. */
+let MAN=false,FH=null,RH=null;const API=!!window.showSaveFilePicker,TIPO=[{description:'Archivo de NUBI',accept:{'application/json':['.json']}}];
+const leerFH=async()=>(await FH.getFile()).text();
+async function manSave(){let mz=false;if(!FH){sucio=true;await copia();return mz}
+  const cur=await leerFH();if(cur&&cur!==BTXT){mezclar(await descifrar(cur));BTXT=cur;mz=true}
+  const snap=js(S),t=await cifrar(snap),w=await FH.createWritable();await w.write(t);await w.close();BASE=JSON.parse(snap);BTXT=t;sucio=js(S)!==snap;await copia();return mz}
+function descargar(t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=ARCHIVO;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const pideTexto=()=>new Promise((r,j)=>{const i=document.createElement('input');i.type='file';i.oncancel=()=>j('No elegiste ningún archivo.');i.onchange=()=>i.files[0].text().then(r,j);i.click()});
+async function abrirMan(){if(RH){let p=await RH.queryPermission({mode:'readwrite'});if(p!=='granted')p=await RH.requestPermission({mode:'readwrite'});if(p!=='granted')throw'NUBI necesita tu permiso para abrir el archivo.';FH=RH;try{return await leerFH()}catch{FH=RH=null;await ip('fh',null);throw'No encontré el archivo. Toca Abrir otra vez y elígelo.'}}
+  if(API){let h;try{[h]=await showOpenFilePicker({types:TIPO})}catch{throw'No elegiste ningún archivo.'}FH=h;return leerFH()}
+  return pideTexto()}
+async function copia(){if(!KEY||(!OD&&!MAN))return;await ip('copia',{i:MAN?'manual':OD.i,cur:await cifrar(js(S)),base:BTXT,etag:ETAG,sucio})} // copia cifrada para abrir sin internet
 async function odSave(){let mz=false;for(let i=0;i<4;i++){const snap=js(S),t=await cifrar(snap),r=await odPut(t);
     if(r.status===412){mz=true;const txt=await odLoad();let R;try{R=await descifrar(txt)}catch{throw new Error('el archivo cambió de llave; bloquea y vuelve a entrar')}mezclar(R);BTXT=txt;continue}
     if(!r.ok)throw new Error('error '+r.status);ETAG=(await r.json()).eTag;BASE=JSON.parse(snap);BTXT=t;sucio=js(S)!==snap;await copia();return mz}throw new Error('hay muchos cambios a la vez, intenta de nuevo')}
 const fallo=e=>e instanceof TypeError?'Sin internet: se subirá solo al volver':e.message==='login'?'Reconecta OneDrive en Ajustes para subir tus cambios':'No se pudo guardar: '+e.message;
 function setSt(t){est=t;const e=$('#st');if(e)e.textContent=t}
-function guardar(){if(demo||!KEY)return Promise.resolve();sucio=true;if(pend)return SQ;pend=true;
-  SQ=SQ.then(async()=>{pend=false;try{await copia();setSt('Guardando…');const m=await odSave();setSt('Guardado en OneDrive');if(m)refrescar()}catch(e){await copia().catch(()=>{});setSt(fallo(e))}});return SQ}
-async function odPull(){if(!OD||!S||!KEY||demo||document.hidden)return;if(sucio)return guardar();await SQ;try{const m=await gj(IP()+'?$select=eTag');if(m.eTag===ETAG){setSt('Guardado en OneDrive');return}
+function guardar(){if(!KEY)return Promise.resolve();sucio=true;if(pend)return SQ;pend=true;
+  SQ=SQ.then(async()=>{pend=false;try{await copia();setSt('Guardando…');const m=MAN?await manSave():await odSave();setSt(stOk());if(m)refrescar()}catch(e){await copia().catch(()=>{});setSt(MAN?'No se pudo guardar en el archivo. Revisa que siga en su lugar.':fallo(e))}});return SQ}
+const stOk=()=>!MAN?'Guardado en OneDrive':FH?'Guardado en '+FH.name:'Guardado en este dispositivo';
+async function odPull(){if(MAN&&S&&KEY&&FH&&!sucio&&!document.hidden){await SQ;try{const t=await leerFH();if(t&&t!==BTXT){mezclar(await descifrar(t));BTXT=t;if(alDia()||js(S)!==js(BASE))guardar();refrescar()}}catch{}return}
+  if(MAN||!OD||!S||!KEY||document.hidden)return;if(sucio)return guardar();await SQ;try{const m=await gj(IP()+'?$select=eTag');if(m.eTag===ETAG){setSt('Guardado en OneDrive');return}
     const txt=await odLoad(),R=await descifrar(txt);mezclar(R);BTXT=txt;if(alDia()||js(S)!==js(BASE))guardar();else copia();setSt('Con los cambios más recientes');refrescar()}catch(e){setSt(fallo(e))}}
 const refrescar=()=>{if(!$('#dlg').open)pintar()};
 setInterval(odPull,45000);addEventListener('online',odPull);
@@ -295,7 +316,7 @@ const gOk=()=>GT&&Date.now()<GT.x,gId=()=>S?.g?.cid||LS.g('gid');
 function gCon(silent){const st='g'+b64u(azar(16)),q={client_id:gId(),redirect_uri:RU,response_type:'token',scope:GS,state:st,include_granted_scopes:'true'},h=LS.g('gu');SS.s('gst',{st,silent:!!silent});if(h)q.login_hint=h;if(silent)q.prompt='none';location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(q)}
 async function gg(p,o={}){if(!gOk())throw new Error('login');const r=await fetch(GA+p,{...o,headers:{Authorization:'Bearer '+GT.t,...(o.body?{'Content-Type':'application/json'}:{})}});if(r.status===401){GT=null;SS.s('gt',null);throw new Error('login')}
   if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error?.message||'error '+r.status);return r.json()}
-async function cargarEv(m,fuerza){if(demo||!S?.g?.cal||!gOk())return;if(evEst[m]&&!fuerza&&Date.now()-evEst[m]<120000)return;evEst[m]=Date.now();
+async function cargarEv(m,fuerza){if(!S?.g?.cal||!gOk())return;if(evEst[m]&&!fuerza&&Date.now()-evEst[m]<120000)return;evEst[m]=Date.now();
   const[y,n]=m.split('-').map(Number),a=new Date(y,n-1,1),b=new Date(y,n,1);let l=[],pg='';
   try{do{const j=await gg(`/calendars/${encodeURIComponent(S.g.cal)}/events?`+new URLSearchParams({timeMin:a.toISOString(),timeMax:b.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250',...(pg?{pageToken:pg}:{})}));l.push(...j.items);pg=j.nextPageToken}while(pg);
     const mapa={};l.filter(e=>e.status!=='cancelled'&&e.start).forEach(e=>{const td=!!e.start.date,i=td?e.start.date:loc(new Date(e.start.dateTime));let f=td?mas(e.end.date,-1):loc(new Date(Math.max(+new Date(e.start.dateTime),new Date(e.end.dateTime)-1)));
@@ -304,19 +325,18 @@ async function cargarEv(m,fuerza){if(demo||!S?.g?.cal||!gOk())return;if(evEst[m]
 let gErr='';const evs=d=>(EV[d.slice(0,7)]||{})[d]||[];
 
 /* ================= ENTRADA ================= */
-let modo='';
-function acceso(m){$('#nav').innerHTML='';vPrev=null;const cab=`<main class="entrar"><img class="logo" src="${LOGO}" alt="nubi">`,ej='<div class="acc" style="justify-content:center"><button class="pill b" data-a="demo">Ver ejemplo</button></div>',err=`<p class="err" role="alert">${esc(m||'')}</p>`;
-  let h;if(!WEB)h=`<h1 style="text-align:center">Su casa, en equipo</h1><div class="aviso menu" style="margin-top:16px">Para conectar OneDrive, NUBI tiene que abrirse desde su página publicada. Aquí puedes ver el ejemplo.</div>${ej}`;
-  else if(modo==='con')h=`<h1 style="text-align:center">Su casa, en equipo</h1><p class="s" style="text-align:center;margin-top:6px">Sus datos se cifran aquí y se guardan en su OneDrive. Solo ustedes los pueden leer.</p>${err}<div class="acc"><button class="pill f" style="flex:1" data-a="odcon">Conectar con OneDrive</button></div>${ej}`;
-  else if(modo==='nuevo')h=`<h1 style="text-align:center">Crear nuestro NUBI</h1><p class="s" style="text-align:center;margin-top:6px">Se crea el archivo ${ARCHIVO} en tu OneDrive.</p><form data-f="crear"><label>Tu nombre<input name="a" required maxlength="24" autocomplete="username"></label><label>Tu contraseña<input name="pa" type="password" minlength="10" required autocomplete="new-password"></label>
-    <label>Nombre de tu pareja<input name="b" required maxlength="24" autocomplete="off"></label><label>Contraseña temporal para tu pareja<input name="pb" minlength="10" required autocomplete="off"></label><p class="s" style="margin-top:10px">Mínimo 10 caracteres. Tu pareja crea la suya al entrar. Si las dos personas olvidan su contraseña, nadie puede recuperar los datos.</p>${err}<div class="acc"><button class="pill f" style="flex:1">Crear</button></div></form>
-    <div class="acc" style="justify-content:center"><button class="pill b" data-a="modo" data-v="link">Mi pareja ya lo creó</button></div>`;
-  else if(modo==='link')h=`<h1 style="text-align:center">Entrar al NUBI de tu pareja</h1><form data-f="link"><label>Enlace compartido de OneDrive<input name="u" required placeholder="https://1drv.ms/…" autocomplete="off"></label><p class="s" style="margin-top:10px">Tu pareja lo saca en OneDrive: ${ARCHIVO}, Compartir, con permiso para editar.</p>${err}<div class="acc"><button class="pill f" style="flex:1">Usar este archivo</button></div></form><div class="acc" style="justify-content:center"><button class="pill b" data-a="modo" data-v="nuevo">Crear uno nuevo</button></div>`;
-  else if(modo==='entrar')h=`<h1 style="text-align:center">Hola de nuevo</h1><form data-f="entrar"><label>Tu nombre<input name="n" required autocomplete="username"></label><label>Tu contraseña<input name="pw" type="password" required autocomplete="current-password"></label>${err}<div class="acc"><button class="pill f" style="flex:1">Entrar</button></div></form><p class="s" id="cs" style="text-align:center;margin-top:14px"></p><div class="acc" style="justify-content:center"><button class="pill b" id="cr" data-a="odcon" hidden>Volver a conectar OneDrive</button><button class="pill b" data-a="olvidar">Usar otro archivo</button></div>`;
-  else h=`<p class="s" style="text-align:center">Conectando…</p>`;
-  $('#raiz').innerHTML=cab+h+'</main>';
-  if(modo==='entrar')rtOk().then(o=>{const c=$('#cs');if(c){c.textContent=(o?'OneDrive conectado':'La sesión de OneDrive venció')+(gId()?gOk()?'. Google Calendar conectado.':'. Google Calendar sin conectar.':'.');$('#cr').hidden=o}})}
-async function inicio(){if(!WEB){acceso();return}modo='';acceso();let m='';
+let conx=false; // hay sesión de Microsoft (null = conectando)
+function acceso(m){$('#nav').innerHTML='';vPrev=null;const nom=$('[data-f=entrar] [name=n]')?.value||'',ya=conx&&OD||!conx&&!OD;
+  const st=!WEB?'NUBI solo funciona desde su página publicada.':conx===null?'Conectando con OneDrive…':conx&&OD?'OneDrive conectado. Archivo: '+OD.n:conx?'OneDrive conectado. Elige tu archivo o el que te compartieron.':OD?'Tu sesión de Microsoft venció. Vuelve a conectar; no tienes que elegir el archivo otra vez.':'Modo manual: NUBI no está conectada a ninguna cuenta. Puedes conectar OneDrive después, cuando tu archivo ya esté ahí.';
+  $('#raiz').innerHTML=`<main class="entrar"><div class="card ent"><img class="logo" src="${LOGO}" alt=""><h1 class="marca">NUBI</h1><p class="lema">Su casa, en equipo</p>
+  <p class="s txt">Sus datos se cifran y se guardan en un archivo. Cada persona entra con su nombre y su propia contraseña, y no hay forma de recuperarla.</p>
+  <form data-f="entrar"><input name="n" required placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="username" value="${esc(nom)}"><input name="pw" type="password" required placeholder="Contraseña (mínimo 10 caracteres)" aria-label="Contraseña" autocomplete="current-password">
+  <p class="err" role="alert">${esc(m||'')}</p><button class="${ya?'pill f':'pill sv'}">Abrir ${OD?esc(OD.n):RH?esc(RH.name):'archivo'}</button></form><button class="pill sv" data-a="crearDlg">Crear archivo nuevo</button>
+  <hr><p class="s" id="cs">${esc(st)}</p>
+  ${!WEB||conx===null?'':conx?`<button class="pill sv" data-a="archivo">${OD?'Cambiar':'Elegir'} archivo de OneDrive</button>`:`<button class="pill ${OD?'f':'sv'}" data-a="odcon">${OD?'Volver a conectar':'Conectar'} con OneDrive</button>`}
+  ${WEB&&!OD&&RH?'<button class="lnk" data-a="otroMan">Usar otro archivo de este dispositivo</button><br>':''}${WEB&&(conx||OD)?'<button class="lnk" data-a="olvidar">Desconectar OneDrive en este dispositivo</button>':''}</div></main>`}
+const errIni=t=>{const e=$('[data-f=entrar] .err');if(e)e.textContent=t};
+async function inicio(){if(!WEB){acceso();return}RH=await ig('fh');conx=OD?null:await rtOk();acceso();let m='';
   const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1)),st=q.get('state')||h.get('state')||'';
   if(st){history.replaceState(null,'',RU);
     if(st[0]==='m'){const pk=LS.g('pk')||{};LS.s('pk',null);if(pk.st===st){if(q.get('code'))try{await odTk({grant_type:'authorization_code',code:q.get('code'),redirect_uri:RU,code_verifier:pk.v})}catch{m='No se pudo conectar con OneDrive. Intenta de nuevo.'}else if(!pk.silent)m='No se conectó OneDrive: '+(q.get('error_description')||q.get('error')||'')}}
@@ -324,27 +344,28 @@ async function inicio(){if(!WEB){acceso();return}modo='';acceso();let m='';
   const reciente=k=>Date.now()-(SS.g(k)||0)<180000; // no repetir la visita silenciosa en bucle
   if(navigator.onLine&&!m){
     if(OD&&!(await rtOk())&&!reciente('ms')){SS.s('ms',Date.now());return odCon(true)}
-    if(OD&&gId()&&LS.g('gon')&&!gOk()&&!reciente('gv')){SS.s('gv',Date.now());return gCon(true)}}
-  if(!OD){if(await rtOk()){try{deItem(await gj('/me/drive/root:/'+ARCHIVO+'?$select=id,name,parentReference'));modo='entrar'}catch(e){if(e.st===404)modo='nuevo';else{modo='con';m=m||'No se pudo leer OneDrive: '+e.message}}}else modo='con'}else modo='entrar';
+    if(gId()&&LS.g('gon')&&!gOk()&&!reciente('gv')){SS.s('gv',Date.now());return gCon(true)}}
+  conx=await rtOk();
+  if(conx&&!OD)try{deItem(await gj('/me/drive/root:/'+ARCHIVO+'?$select=id,name,parentReference'))}catch(e){if(e.st!==404){if(e.message==='login')conx=false;m=m||(e.message==='login'?'La sesión de OneDrive venció. Vuelve a conectar.':'No se pudo leer OneDrive: '+(e instanceof TypeError?'no hay internet.':e.message))}}
   acceso(m)}
 const listoEntrar=()=>{alDia();vista='hoy';pintar();cargarEv(hoy().slice(0,7));if(S.g.cid&&S.g.cid!==gId())LS.s('gid',S.g.cid);if(VIA==='tmp')X.clave()};
 async function crear(d){const a=d.a.trim(),b=d.b.trim();if(!a||!b)throw'Escribe los dos nombres.';if(a.toLowerCase()===b.toLowerCase())throw'Usen nombres distintos.';if(d.pa.length<10||d.pb.length<10)throw'Cada contraseña necesita al menos 10 caracteres.';
-  FS=azar(16);DKR=azar(32);KEY=await impK(DKR);SL=[];SL=[await mkSlot(await nh(a),d.pa),await mkSlot(await nh(b),d.pb,true)];S=nuevo(a,b);yo='p1';VIA='own';alDia();
-  try{const snap=js(S),t=await cifrar(snap),j=await gj('/me/drive/root:/'+ARCHIVO+':/content?@microsoft.graph.conflictBehavior=fail',{method:'PUT',headers:{'Content-Type':'text/plain'},body:t});deItem(j);ETAG=j.eTag;BASE=JSON.parse(snap);BTXT=t;await copia()}
-  catch(e){S=KEY=null;throw e.st===409?'Ya existe un archivo '+ARCHIVO+' en tu OneDrive. Recarga la página para usarlo.':'No se pudo crear: '+e.message}
-  est='Guardado en OneDrive';listoEntrar()}
-async function entrar(d){let t=null,er=null;const c=await ig('copia'),cc=c&&OD&&c.i===OD.i?c:null;try{t=await odLoad()}catch(e){er=e;if(!cc)throw e.message==='login'?'La sesión de OneDrive venció. Toca Volver a conectar OneDrive.':'No se pudo leer el archivo: '+(e instanceof TypeError?'no hay internet.':e.message)}
+  const nube=d.donde==='od'&&conx;let h=null;if(!nube&&API)try{h=await showSaveFilePicker({suggestedName:ARCHIVO,types:TIPO})}catch{throw'No elegiste dónde guardar el archivo.'}
+  FS=azar(16);DKR=azar(32);KEY=await impK(DKR);SL=[await mkSlot(await nh(a),d.pa),await mkSlot(await nh(b),d.pb,true)];S=nuevo(a,b);yo='p1';VIA='own';alDia();const snap=js(S),t=await cifrar(snap);
+  if(nube){MAN=false;try{const j=await gj('/me/drive/root:/'+ARCHIVO+':/content?@microsoft.graph.conflictBehavior=fail',{method:'PUT',headers:{'Content-Type':'text/plain'},body:t});deItem(j);ETAG=j.eTag}
+    catch(e){S=KEY=null;throw e.st===409?'Ya existe un archivo '+ARCHIVO+' en tu OneDrive. Usa Elegir archivo de OneDrive para abrirlo.':'No se pudo crear: '+e.message}}
+  else{MAN=true;FH=h;try{if(h){const w=await h.createWritable();await w.write(t);await w.close();RH=h;await ip('fh',h)}else descargar(t)}catch(e){S=KEY=null;MAN=false;throw'No se pudo guardar el archivo: '+e.message}}
+  BASE=JSON.parse(snap);BTXT=t;sucio=false;await copia();est=stOk();cerrar();listoEntrar();if(MAN)X.pasos()}
+async function entrar(d){const c=await ig('copia');if(!OD&&conx&&!RH&&c?.i!=='manual')throw'Primero elige tu archivo de OneDrive.';MAN=!OD;FH=null;let t=null,er=null;const cc=c&&(MAN?c.i==='manual':c.i===OD.i||c.i==='manual')?c:null;
+  if(MAN){if(!API&&cc);else t=await abrirMan()}else try{t=await odLoad()}catch(e){er=e;if(!cc)throw e.message==='login'?'La sesión de OneDrive venció. Toca Volver a conectar con OneDrive.':'No se pudo leer el archivo: '+(e instanceof TypeError?'no hay internet.':e.message)}
   const nom=d.n.trim();let o;
-  if(t){const et=ETAG;o=await abrirTexto(t,d.pw,nom);S=o;BASE=JSON.parse(js(o));BTXT=t;est='Guardado en OneDrive';
-    if(cc&&cc.sucio)try{const L=await descifrar(cc.cur),B=await descifrar(cc.base);S=L;BASE=B;mezclar(o);sucio=true}catch{S=o;BASE=JSON.parse(js(o))}ETAG=et}
-  else{o=await abrirTexto(cc.cur,d.pw,nom);S=o;BASE=await descifrar(cc.base);BTXT=cc.base;ETAG=cc.etag;sucio=cc.sucio;est=fallo(er)}
+  if(t){const et=ETAG;o=await abrirTexto(t,d.pw,nom);S=o;BASE=JSON.parse(js(o));BTXT=t;est=stOk();
+    const pase=cc&&!MAN&&cc.i==='manual'&&cc.base!==t&&JSON.parse(cc.cur).fs===JSON.parse(t).fs; // primera vez que se pasa de manual a OneDrive
+    if(cc&&(cc.sucio||pase))try{const L=await descifrar(cc.cur),B=pase?{}:await descifrar(cc.base);S=L;BASE=B;mezclar(o);sucio=true}catch{S=o;BASE=JSON.parse(js(o))}ETAG=et}
+  else{o=await abrirTexto(cc.cur,d.pw,nom);S=o;BASE=await descifrar(cc.base);BTXT=cc.base;ETAG=cc.etag;sucio=cc.sucio;est=MAN?stOk():fallo(er)}
+  if(MAN&&FH){RH=FH;await ip('fh',FH)}
   const p=S.personas.find(x=>x.nombre.toLowerCase()===nom.toLowerCase());if(!p){S=KEY=null;throw'Ese nombre ya no está en NUBI.'}yo=p.id;S.g=S.g||{};conciliar();const cam=js(S)!==js(BASE);listoEntrar();if(sucio||cam||js(S)!==js(BASE))guardar();else copia()}
-async function bloquear(){if(!demo)await SQ;S=KEY=DKR=SL=BASE=BTXT=null;sucio=false;demo=false;EV={};evEst={};if($('#dlg').open)$('#dlg').close();WEB?inicio():acceso()}
-function verDemo(){demo=true;S=nuevo('Ana','Luis');yo='p1';const real=RELOJ,h=hoy();S.tareas.forEach(t=>t.alta=mas(h,-20));
-  for(let i=13;i>=1;i--){const f=mas(h,-i);RELOJ=new Date(f+'T12:00');alDia();S.dia.asig.forEach(a=>{if(Math.random()<.92)a.quien.forEach(p=>{if(!a.hechos.includes(p))marcar(a,p)})})}
-  RELOJ=real;S.despensa[1].c=1;S.meta={n:'Cena fuera',pts:200,desde:mas(h,-6)};alDia();S.dia.asig.slice(0,3).forEach(a=>marcar(a,a.quien[0]));
-  EV={};[[0,'Cena con amigos','8:00 p.m.'],[2,'Reunión de la iglesia','6:30 p.m.'],[3,'Comida familiar','2:00 p.m.'],[-3,'Cine','7:15 p.m.']].forEach(([n,t,hr],i)=>{const d=mas(h,n),m=d.slice(0,7);EV[m]=EV[m]||{};(EV[m][d]=EV[m][d]||[]).push({id:'e'+i,n:t,h:hr})});vista='hoy';pintar()}
-
+async function bloquear(){await SQ;S=KEY=DKR=SL=BASE=BTXT=null;sucio=false;MAN=false;FH=null;EV={};evEst={};if($('#dlg').open)$('#dlg').close();WEB?inicio():acceso()}
 /* ================= PANTALLAS ================= */
 let vista='hoy',vPrev=null,CM=null,CR=null,CF='todo';
 const ESF=['','Ligera','Media','Pesada'],MODO={una:'Una persona',dividida:'Dividida',equipo:'En equipo'};
@@ -352,7 +373,7 @@ const cada=t=>t.fr==='x'?cap(t.dias.map(d=>DN[d].slice(0,3)).join(', ')):FR[t.fr
 function fila(a,i,p){const t=T(a.t);if(!t)return'';const h=a.hechos.includes(p);
   return `<div class="t ${h?'ok':''}"><button class="chk" data-a="marcar" data-i="${a.t}" data-p="${p}" aria-pressed="${h}" aria-label="${esc(t.n)}${h?', hecha':''}"><i>${ic('ok')}</i></button><div class="n"><b>${esc(t.n)}</b><span class="s">${ESF[t.e]}${t.m==='dividida'?`, parte de ${esc(P(p).nombre)}`:''}</span></div><button class="mas" data-a="verAsig" data-i="${a.t}" aria-label="Opciones de ${esc(t.n)}">${ic('pts')}</button></div>`}
 const evFila=(e,d)=>`<${e.u?`a href="${esc(e.u)}" target="_blank" rel="noopener noreferrer"`:'div'} class="ln"><span class="pt" style="background:#D4568A"></span><span class="n"><b>${esc(e.n)}</b><span class="s">${d?cap(fL(d,{weekday:'short',day:'numeric',month:'short'}))+', ':''}${esc(e.h)}${e.l?', '+esc(e.l):''}</span></span></${e.u?'a':'div'}>`;
-const gAviso=()=>demo?'':!S.g.cid?`<p class="s">Conecta Google Calendar en Ajustes para ver aquí su calendario compartido.</p><div class="acc"><button class="pill" data-a="google">Conectar Google Calendar</button></div>`:!gOk()?`<p class="s">${esc(gErr||'Google Calendar no está conectado en este dispositivo.')}</p><div class="acc"><button class="pill" data-a="gcon">Conectar Google</button></div>`:!S.g.cal?`<p class="s">Falta elegir cuál calendario usar.</p><div class="acc"><button class="pill" data-a="google">Elegir calendario</button></div>`:gErr?`<p class="s">${esc(gErr)}</p>`:'';
+const gAviso=()=>!S.g.cid?`<p class="s">Conecta Google Calendar en Ajustes para ver aquí su calendario compartido.</p><div class="acc"><button class="pill" data-a="google">Conectar Google Calendar</button></div>`:!gOk()?`<p class="s">${esc(gErr||'Google Calendar no está conectado en este dispositivo.')}</p><div class="acc"><button class="pill" data-a="gcon">Conectar Google</button></div>`:!S.g.cal?`<p class="s">Falta elegir cuál calendario usar.</p><div class="acc"><button class="pill" data-a="google">Elegir calendario</button></div>`:gErr?`<p class="s">${esc(gErr)}</p>`:'';
 const V={
 hoy(){const d=S.dia,otros=S.personas.filter(p=>p.id!==yo),A=d.asig.filter(a=>T(a.t)),tot=A.reduce((s,a)=>s+a.quien.length,0),he=A.reduce((s,a)=>s+a.hechos.length,0),pc=tot?Math.round(he/tot*100):0;
   const col=(p,c)=>{const M=A.filter(a=>a.quien.includes(p.id)),m=M.filter(a=>a.quien.length===1),pt=M.reduce((s,a)=>s+puntos(T(a.t)),0);
@@ -400,7 +421,7 @@ equilibrio(){const h=hoy(),ds=[6,5,4,3,2,1,0].map(n=>mas(h,-n)),pt=(p,d)=>S.hist
   <section class="card col meta"><h2>Meta en equipo</h2>${me?`<p style="margin:10px 0 6px"><b>${esc(me.n)}</b></p><div class="bar"><i style="width:${Math.min(100,av/me.pts*100)}%"></i></div><p class="s" style="margin-top:6px">${av>=me.pts?'¡Lo lograron! A disfrutarlo.':`${fmt(av)} de ${me.pts} puntos`}</p>`:'<p class="s" style="margin-top:6px">Elijan un premio para los dos. Los puntos de ambos suman a la misma meta.</p>'}<div class="acc"><button class="pill f" data-a="meta">${me?'Cambiar meta':'Elegir meta'}</button></div></section></div>`}};
 function nav(an){$('#nav').innerHTML=NAV.map(([v,n,i])=>`<button class="${v===vista?'on'+(an?' an':''):''}" data-a="ir" data-v="${v}" ${v===vista?'aria-current="page"':''}><span class="ni">${i}</span>${n}</button>`).join('')}
 function pintar(){if(!S)return acceso();const y=scrollY,an=vPrev!==vista;
-  $('#raiz').innerHTML=`<div class="app"><header><img class="logo" src="${LOGO}" alt="nubi"><div><b>Hola, ${esc(P(yo).nombre)}</b><p class="s">${demo?cap(fD(hoy())):`<span id="st">${esc(est)}</span>`}</p></div><button class="ic" data-a="ajustes" aria-label="Ajustes">${ic('conf')}</button><button class="ic" data-a="bloquear" aria-label="${demo?'Salir del ejemplo':'Bloquear'}">${ic('cand')}</button></header>${demo?'<div class="aviso menu">Este es un ejemplo. Nada se guarda.</div>':''}<main class="${an?'in':''}">${V[vista]()}</main></div>`;
+  $('#raiz').innerHTML=`<div class="app"><header><img class="logo" src="${LOGO}" alt="nubi"><div><b>Hola, ${esc(P(yo).nombre)}</b><p class="s"><span id="st">${esc(est)}</span></p></div><button class="ic" data-a="ajustes" aria-label="Ajustes">${ic('conf')}</button><button class="ic" data-a="bloquear" aria-label="Bloquear">${ic('cand')}</button></header><main class="${an?'in':''}">${V[vista]()}</main></div>`;
   nav(an);vPrev=vista;an?scrollTo(0,0):scrollTo(0,y)}
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('v');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('v'),3200)}
 function dlg(h){const d=$('#dlg');d.innerHTML=h;if(!d.open)d.showModal();d.scrollTop=0}
@@ -411,9 +432,15 @@ const asg=t=>S.dia.asig.find(a=>a.t===t),replan=()=>{const m=mas(hoy(),1);if(lun
 
 /* ================= ACCIONES ================= */
 const X={
-ir(e){vista=e.v;if(e.v==='calendario'){CM=null;CR=null}pintar();if(e.v==='calendario')cargarEv(CM)},cerrar,bloquear,demo:verDemo,modo(e){modo=e.v;acceso()},odcon:async()=>{await SQ;odCon()},
-olvidar(){dlg('<h2>Usar otro archivo</h2><p style="margin-top:8px">Este dispositivo deja de usar el archivo actual. Tus datos siguen en OneDrive, pero se borran los cambios que aún no se hayan subido desde aquí.</p><div class="acc"><button class="pill f" data-a="olvidarSi">Continuar</button><button class="pill b" data-a="cerrar">Cancelar</button></div>')},
-async olvidarSi(){await ip('copia',null);odSet(null);cerrar();modo=(await rtOk())?'link':'con';acceso()},
+ir(e){vista=e.v;if(e.v==='calendario'){CM=null;CR=null}pintar();if(e.v==='calendario')cargarEv(CM)},cerrar,bloquear,odcon:async()=>{await SQ;odCon()},
+crearDlg(){if(!WEB)return errIni('Abre NUBI desde su página publicada.');const v=n=>esc($(`[data-f=entrar] [name=${n}]`)?.value||'');dlg(`<h2>Crear archivo nuevo</h2><p class="s" style="margin-top:6px">Solo una de las dos personas lo crea. Se guarda cifrado como ${ARCHIVO}.</p><form data-f="crear">${conx?'<label>¿Dónde se guarda?<select name="donde"><option value="man">En mi computadora (manual)</option><option value="od">Directo en mi OneDrive</option></select></label>':''}<label>Tu nombre<input name="a" required maxlength="24" autocomplete="username" value="${v('n')}"></label><label>Tu contraseña<input name="pa" type="password" minlength="10" required autocomplete="new-password" value="${v('pw')}"></label>
+  <label>Nombre de tu pareja<input name="b" required maxlength="24" autocomplete="off"></label><label>Contraseña temporal para tu pareja<input name="pb" minlength="10" required autocomplete="off"></label><p class="s" style="margin-top:10px">Mínimo 10 caracteres. Tu pareja crea la suya al entrar.</p><p class="err" role="alert"></p><div class="acc"><button class="pill f">Crear</button><button type="button" class="pill b" data-a="cerrar">Cancelar</button></div></form>`)},
+async archivo(){const c=await ig('copia');dlg(`<h2>Archivo en OneDrive</h2>${c&&c.sucio?'<div class="aviso alerta" style="margin:12px 0 0">Hay cambios de este dispositivo sin subir. Entra primero al archivo actual para no perderlos.</div>':''}<form data-f="mio"><p class="s" style="margin-top:8px">Si el archivo es tuyo:</p><p class="err" role="alert"></p><div class="acc" style="margin-top:8px"><button class="pill">Buscar en mi OneDrive</button></div></form>
+  <form data-f="link" style="margin-top:18px"><label>Si te lo compartieron, pega el enlace<input name="u" required placeholder="https://1drv.ms/…" autocomplete="off"></label><p class="err" role="alert"></p><div class="acc"><button class="pill f">Usar este enlace</button><button type="button" class="pill b" data-a="cerrar">Cancelar</button></div></form>`)},
+olvidar(){dlg('<h2>Desconectar OneDrive</h2><p style="margin-top:8px">Tus datos siguen en OneDrive. En este dispositivo se borran la conexión y los cambios que aún no se hayan subido.</p><div class="acc"><button class="pill f" data-a="olvidarSi">Desconectar</button><button class="pill b" data-a="cerrar">Cancelar</button></div>')},
+async olvidarSi(){for(const k of['copia','rt','rtt','odu'])await ip(k,null);AT=null;odSet(null);conx=false;cerrar();acceso()},
+pasos(){dlg(`<h2>Tu archivo ya está creado</h2><ol style="padding-left:20px;margin:12px 0 0;line-height:1.5"><li>Sube <b>${ARCHIVO}</b> a tu OneDrive, o guárdalo en la carpeta de OneDrive de tu computadora.</li><li>En OneDrive, compártelo con tu pareja con permiso para editar.</li><li>Cada quien abre NUBI, conecta su propia cuenta y elige el archivo.</li></ol><p class="s" style="margin-top:12px">Dale a tu pareja su contraseña temporal por otro medio, no junto con el enlace.</p><div class="acc"><button class="pill f" data-a="cerrar">Entendido</button></div>`)},
+async bajar(){await SQ;descargar(await cifrar(js(S)));toast('Archivo descargado')},async otroMan(){RH=null;await ip('fh',null);acceso()},
 marcar(e){marcar(asg(e.i),e.p);guardar();pintar();$(`[data-a=marcar][data-i="${e.i}"][data-p="${e.p}"]`)?.focus({preventScroll:true})},
 shuffle(){repartir(hoy(),true);guardar();pintar();toast('Repartido de nuevo. Lo que ya hicieron se queda igual.')},
 replan(){replan();S.sem.at=Date.now();guardar();pintar();toast('Semana reacomodada desde mañana')},
@@ -433,9 +460,9 @@ quitarI(e){S.despensa=S.despensa.filter(i=>i.id!==e.id);listo('Producto quitado'
 cant(e){const i=S.despensa.find(x=>x.id===e.id),a=bajo(i);i.c=Math.max(0,+(i.c+ +e.n).toFixed(2));guardar();pintar();$(`[data-a=cant][data-n="${e.n}"][data-id="${e.id}"]`)?.focus();if(!a&&bajo(i))toast(`${i.n}: ya hay que reponer`)},
 comprado(e){const i=S.despensa.find(x=>x.id===e.id);i.c=Math.max(i.c,i.max);listo(`${i.n} repuesto`)},
 meta(){const m=S.meta||{};dlg(`<h2>Meta en equipo</h2><form data-f="meta"><label>¿Qué van a ganar?<input name="n" required maxlength="60" placeholder="Una cena, una salida" value="${esc(m.n)}"></label><label>Puntos para lograrlo<input name="pts" type="number" min="10" required value="${m.pts||200}"></label><p class="s" style="margin-top:8px">Al guardar, la cuenta empieza hoy.</p>${pie()}</form>`)},
-ajustes(){const o=S.personas.filter(p=>p.id!==yo);dlg(`<h2>Ajustes</h2><form data-f="ajustes"><label>Máximo de tareas al día por persona<input name="tope" type="number" min="1" max="30" required value="${S.tope}"></label>${pie()}</form>${demo?'':`<hr style="border:0;border-top:1px solid var(--linea);margin:20px 0"><h2>OneDrive</h2><p class="s" style="margin-top:4px">Archivo: ${esc(OD.n)}. Cada cambio se sube al momento. En OneDrive, el historial de versiones del archivo te deja volver a una versión anterior.</p><div class="acc"><button class="pill b" data-a="odcon">Volver a conectar</button></div>
+ajustes(){const o=S.personas.filter(p=>p.id!==yo);dlg(`<h2>Ajustes</h2><form data-f="ajustes"><label>Máximo de tareas al día por persona<input name="tope" type="number" min="1" max="30" required value="${S.tope}"></label>${pie()}</form><hr style="border:0;border-top:1px solid var(--linea);margin:20px 0">${MAN?`<h2>Tu archivo</h2><p class="s" style="margin-top:4px">${FH?'Cada cambio se guarda en '+esc(FH.name)+'.':'Tus cambios se guardan en este dispositivo. Descarga el archivo para llevarlos a OneDrive.'} Modo manual, sin conexión a OneDrive.</p><div class="acc"><button class="pill b" data-a="bajar">Descargar archivo</button><button class="pill b" data-a="odcon">Conectar OneDrive</button></div>`:`<h2>OneDrive</h2><p class="s" style="margin-top:4px">Archivo: ${esc(OD.n)}. Cada cambio se sube al momento. En OneDrive, el historial de versiones del archivo te deja volver a una versión anterior.</p><div class="acc"><button class="pill b" data-a="odcon">Volver a conectar</button></div>`}
   <h2 style="margin-top:20px">Google Calendar</h2><p class="s" style="margin-top:4px">${S.g.nom?'Calendario: '+esc(S.g.nom):'Sin calendario elegido'}</p><div class="acc"><button class="pill" data-a="google">Configurar</button></div>
-  <h2 style="margin-top:20px">Contraseñas</h2><div class="acc"><button class="pill b" data-a="clave">Cambiar la mía</button>${o.map(p=>`<button class="pill b" data-a="temporal" data-p="${p.id}">Temporal para ${esc(p.nombre)}</button>`).join('')}</div>`}`)},
+  <h2 style="margin-top:20px">Contraseñas</h2><div class="acc"><button class="pill b" data-a="clave">Cambiar la mía</button>${o.map(p=>`<button class="pill b" data-a="temporal" data-p="${p.id}">Temporal para ${esc(p.nombre)}</button>`).join('')}</div>`)},
 clave(){const f=VIA==='tmp';dlg(`<h2>${f?'Crea tu contraseña':'Cambiar mi contraseña'}</h2><p class="s" style="margin-top:6px">${f?'Entraste con una contraseña temporal. ':''}Solo tú la vas a saber.</p><form data-f="clave"><label>Contraseña nueva<input name="a" type="password" minlength="10" required autocomplete="new-password"></label><label>Repítela<input name="b" type="password" minlength="10" required autocomplete="new-password"></label><p class="err" role="alert"></p><div class="acc"><button class="pill f">Guardar</button>${f?'':'<button type="button" class="pill b" data-a="cerrar">Cancelar</button>'}</div></form>`)},
 temporal(e){dlg(`<h2>Contraseña temporal para ${esc(P(e.p).nombre)}</h2><p class="s" style="margin-top:6px">Reemplaza la suya. Al entrar, NUBI le pide crear una nueva.</p><form data-f="temporal" data-id="${e.p}"><label>Contraseña temporal<input name="a" minlength="10" required autocomplete="off"></label>${pie()}</form>`)},
 async gcon(){await SQ;gCon()},
@@ -444,7 +471,9 @@ async google(){if(!S.g.cid||!gOk()){dlg(`<h2>Google Calendar</h2><form data-f="g
   const pr=l.find(c=>c.primary);if(pr)LS.s('gu',pr.id);dlg(`<h2>¿Cuál calendario usan?</h2><form data-f="gcal"><label>Calendario compartido<select name="c">${op(l.map(c=>[c.id,c.summaryOverride||c.summary]),S.g.cal)}</select></label>${pie()}</form>`)},
 evento(e){dlg(`<h2>Nuevo evento</h2><p class="s" style="margin-top:4px">Se agrega a ${esc(S.g.nom)} en Google.</p><form data-f="evento"><label>Título<input name="n" required maxlength="120"></label><label>Fecha<input name="d" type="date" required value="${e.d}"></label><label class="fila" style="cursor:pointer"><input type="checkbox" name="td" id="td"> Todo el día</label><div class="dos" id="hrs"><label>Empieza<input name="a" type="time" value="18:00"></label><label>Termina<input name="b" type="time" value="19:00"></label></div><label>Lugar<input name="l" maxlength="120"></label>${pie()}</form>`)}};
 const F={entrar,crear,
-async link(d){const u=d.u.trim();if(!/^https:\/\//.test(u))throw'Pega el enlace completo.';try{const j=await gj('/shares/u!'+b64u(enc.encode(u))+'/driveItem?$select=id,name,parentReference');deItem(j)}catch(e){throw e.message==='login'?'Conecta OneDrive primero.':'No pude abrir ese enlace: '+e.message}modo='entrar';acceso()},
+async link(d){const u=d.u.trim();if(!/^https:\/\//.test(u))throw'Pega el enlace completo.';try{const j=await gj('/shares/u!'+b64u(enc.encode(u))+'/driveItem?$select=id,name,parentReference');deItem(j)}catch(e){throw e.message==='login'?'Conecta OneDrive primero.':'No pude abrir ese enlace: '+e.message}cerrar();acceso()},
+async mio(){let l;try{const q=await gj("/me/drive/root/search(q='"+ARCHIVO+"')?$select=id,name,parentReference&$top=20");l=q.value.filter(x=>/^nubi.*\.json$/i.test(x.name));if(!l.length)l=[await gj('/me/drive/root:/'+ARCHIVO+'?$select=id,name,parentReference')]}catch(e){throw e.st===404?'No encontré '+ARCHIVO+' en tu OneDrive. Si lo acabas de subir, espera unos minutos.':e.message==='login'?'Conecta OneDrive primero.':'No se pudo buscar: '+e.message}
+  if(l.length>1)throw'Hay '+l.length+' archivos de NUBI en tu OneDrive. Deja solo uno, o pega abajo el enlace del correcto.';deItem(l[0]);cerrar();acceso()},
 extra(d){const t=T(d.t);S.dia.extra.push(t.id);S.dia.saltadas=S.dia.saltadas.filter(x=>x!==t.id);S.dia.fuera=S.dia.fuera.filter(x=>x!==t.id);S.dia.asig.push({id:t.id,t:t.id,quien:t.m==='una'?[d.p]:S.personas.map(p=>p.id),hechos:[]});listo('Agregada a hoy')},
 tarea(d,id){const v={n:d.n.trim(),e:+d.e,fr:d.fr,dias:d.fr==='x'?[0,1,2,3,4,5,6].filter(i=>d['d'+i]):[],m:d.m,q:d.m==='una'&&d.q?d.q:null,inc:d.inc.trim()};if(!v.n)throw'Escribe un nombre.';if(v.fr==='x'&&!v.dias.length)throw'Elige al menos un día.';
   if(id){const t=T(id),cam=t.m!==v.m||t.q!==v.q,a=asg(id);if(cam&&a&&a.hechos.length)throw'Ya está marcada hoy. Desmárcala para cambiar cómo o quién la hace.';
@@ -466,10 +495,10 @@ document.addEventListener('change',e=>{const i=e.target.id;if(i==='fr')$('#fx').
   if(i==='cra'||i==='crb'){let a=$('#cra').value,b=$('#crb').value;if(a&&b){if(b<a)[a,b]=[b,a];CR={a,b:a===b?null:b};CM=a.slice(0,7);pintar();cargarEv(CM);if(b.slice(0,7)!==CM)cargarEv(b.slice(0,7))}}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button:not([type=button])'),er=f.querySelector('.err');er.textContent='';b.disabled=true;
   try{await F[f.dataset.f](Object.fromEntries(new FormData(f)),f.dataset.id)}catch(x){er.textContent=typeof x==='string'?x:'Algo falló. Inténtalo otra vez.';if(typeof x!=='string')console.error(x)}b.disabled=false});
-$('#dlg').addEventListener('cancel',e=>{if(VIA==='tmp'&&S&&!demo)e.preventDefault()});
+$('#dlg').addEventListener('cancel',e=>{if(VIA==='tmp'&&S)e.preventDefault()});
 /* Se bloquea a los 5 minutos sin uso, igual que NEMBI */
 let ultimo=Date.now();['pointerdown','keydown'].forEach(v=>addEventListener(v,()=>ultimo=Date.now()));
-function revisar(){if(!S)return;if(!demo&&Date.now()-ultimo>3e5)return bloquear();if(!$('#dlg').open&&alDia()){guardar();pintar()}}
+function revisar(){if(!S)return;if(Date.now()-ultimo>3e5)return bloquear();if(!$('#dlg').open&&alDia()){guardar();pintar()}}
 setInterval(revisar,2e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden){revisar();odPull()}});
 if(WEB&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 inicio();
