@@ -250,8 +250,8 @@ const ip=async(k,v)=>{try{const d=await idb();await new Promise((r,j)=>{const t=
 const LS={g:k=>{try{return JSON.parse(localStorage.getItem('nubi.'+k))}catch{return null}},s:(k,v)=>{try{v==null?localStorage.removeItem('nubi.'+k):localStorage.setItem('nubi.'+k,JSON.stringify(v))}catch{}}};
 const SS={g:k=>{try{return JSON.parse(sessionStorage.getItem('nubi.'+k))}catch{return null}},s:(k,v)=>{try{v==null?sessionStorage.removeItem('nubi.'+k):sessionStorage.setItem('nubi.'+k,JSON.stringify(v))}catch{}}};
 
-/* ================= ONEDRIVE (mismo registro de Microsoft que NEMBI) ================= */
-const CID='4e357c53-20bc-4143-9b09-1c4500a1452c',ARCHIVO='nubi.enc.json';
+/* ================= ONEDRIVE (registro propio de NUBI en Microsoft) ================= */
+const CID='5ab70428-2859-4e8a-b8ed-a0ba1bec5432',ARCHIVO='nubi.enc.json';
 const AU='https://login.microsoftonline.com/consumers/oauth2/v2.0',SC='Files.ReadWrite.All offline_access openid profile',GR='https://graph.microsoft.com/v1.0';
 const WEB=location.protocol==='https:',RU=location.origin+location.pathname.replace(/index\.html$/,'');
 let OD=LS.g('od'),ETAG=null,BASE=null,BTXT=null,AT=null,ATX=0,SQ=Promise.resolve(),pend=false,sucio=false,est='';

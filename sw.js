@@ -1,5 +1,5 @@
 // NUBI abre sin internet. Microsoft y Google nunca pasan por aqui.
-const C='nubi-v5',A=['./','./manifest.webmanifest','./icon-r-192.png','./icon-r-512.png','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const C='nubi-v6',A=['./','./manifest.webmanifest','./icon-r-192.png','./icon-r-512.png','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 const llenar=()=>caches.open(C).then(c=>Promise.all(A.map(u=>c.match(u).then(r=>r||c.add(u)).catch(()=>{}))));
 self.addEventListener('install',e=>{e.waitUntil(llenar());self.skipWaiting()});
 // Solo borra versiones viejas de NUBI, nunca lo de NEMBI
